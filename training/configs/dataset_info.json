@@ -1,0 +1,17 @@
+{
+    "baseline": {
+      "file_name": "/path/to/visreason/Exp/dataset-refine/shards",
+      "formatting": "sharegpt",
+      "columns": {
+        "messages": "messages",
+        "images": "images"
+      },
+      "tags": {
+        "role_tag": "role",
+        "content_tag": "content",
+        "system_tag": "system",
+        "user_tag": "user",
+        "assistant_tag": "assistant"
+      }
+    }
+  }

@@ -1,0 +1,8 @@
+model_name_or_path: /path/to/hf_cache/hub/models--Qwen--Qwen2.5-VL-7B-Instruct
+# Please use the last checkpoint's relative path instead of this "checkpoint-8588".
+adapter_name_or_path: /path/to/visreason/Model/Qwen2.5-VL-7B-SFT-baseline-two-epochs-refine/checkpoint-500
+export_dir:  /path/to/visreason/Model/Qwen2.5-VL-7B-SFT-baseline-two-epochs-refine-merged
+trust_remote_code: true
+# DON'T set quantization_bit here; merge from a full-precision base
+# Optional shard size for safetensors:
+export_size: 10

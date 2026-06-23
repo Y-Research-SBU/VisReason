@@ -1,0 +1,94 @@
+### original checkpoint
+# Change here.
+model_name_or_path: /path/to/hf_cache/hub/Qwen2.5-VL-7B-Instruct
+trust_remote_code: true
+
+
+flash_attn: fa2
+# Disable KV cache.
+use_cache: false
+
+
+image_max_pixels: 262144    # 512*512
+image_min_pixels: 12544       # 112*112
+
+# DeepSpeed config (ZeRO-2 + CPU offload).
+# Change here.
+deepspeed: training/configs/ds_z2_offload.json
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 32
+lora_target: all
+freeze_vision_tower: true
+freeze_multi_modal_projector: false
+freeze_language_model: false
+### dataset
+dataset: baseline
+# Change here.
+dataset_dir: training/configs
+template: qwen2_vl
+
+cutoff_len: 8192 #81920
+
+overwrite_cache: true
+
+
+preprocessing_num_workers: 128
+dataloader_num_workers: 12             # 8 GPUs x 12 = 96 workers, exactly saturating 96 cores
+dataloader_pin_memory: true
+dataloader_prefetch_factor: 6          # Each worker prefetches 6 batches
+dataloader_persistent_workers: true    # Reuse workers to avoid repeated forking
+
+### output
+# Change here.
+output_dir: /path/to/visreason/Exp/Model/Qwen2.5-VL-7B-SFT-baseline-two-epochs
+logging_steps: 10
+report_to: none
+
+plot_loss: true
+overwrite_output_dir: true
+save_only_model: true
+
+save_strategy: steps
+save_steps: 50
+run_name: cof-sft-7b-32rank-lora
+save_safetensors: true      
+save_total_limit: 3         
+
+
+
+# Timing and logging
+log_level: info
+logging_first_step: true
+logging_nan_inf_filter: true
+
+### train
+# Change here.
+# Past: 2*1*4 
+# per_device_batch_size * gradient_accumulation_steps * card_number = 16 
+per_device_train_batch_size: 3 # maybe can set larger this time.
+gradient_accumulation_steps: 4    
+
+optim: adamw_torch_fused
+learning_rate: 1.0e-5 
+num_train_epochs: 2.0 # was set to 3.0 in CoF.
+lr_scheduler_type: cosine
+warmup_ratio: 0.01
+bf16: true
+
+
+ddp_find_unused_parameters: false
+ddp_bucket_cap_mb: 256
+ddp_timeout: 180000000
+
+# Critical memory knobs
+gradient_checkpointing: true
+gradient_checkpointing_kwargs: '{"use_reentrant": false}'
+group_by_length: true               
+packing: true
+remove_unused_columns: false       
+max_grad_norm: 1.0
+dataloader_drop_last: true
