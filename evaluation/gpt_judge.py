@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Score data using a third-party Chat Completions API.
+Score data using the OpenAI Chat Completions API.
 Two usage modes:
 1) Single file: --input file.json[l] --output report.txt
 2) Directory batch: --input-dir DIR [--recursive] --output-dir OUT_DIR
@@ -64,7 +64,7 @@ def safe_chat(api_key, model, messages, max_tokens=32, temperature=0, timeout=60
         with _API_SEMA:
             try:
                 r = sess.post(
-                    os.environ.get("THIRD_PARTY_API_BASE", "https://api.openai.com/v1/chat/completions"),
+                    os.environ.get("OPENAI_API_BASE", "https://api.openai.com/v1/chat/completions"),
                     headers=headers, json=payload, timeout=timeout
                 )
                 if r.status_code in (429, 500, 502, 503, 504):
@@ -321,15 +321,15 @@ def _filter_by_datasets(paths: List[str], base_dir: str, datasets: Optional[List
     return filtered
 
 def main():
-    parser = argparse.ArgumentParser(description="Grade predictions via third-party Chat Completions API (single file or directory).")
+    parser = argparse.ArgumentParser(description="Grade predictions via the OpenAI Chat Completions API (single file or directory).")
     parser.add_argument("--input-dir", default="/path/to/visreason/Results/MiniGPT-4",
                         help="Directory containing .json/.jsonl files")
     parser.add_argument("--recursive", action="store_true", help="Recurse into subdirectories when using --input-dir")
     parser.add_argument("--output-dir", default="/path/to/visreason/Results/GPT_evaluated/MiniGPT-4",
                         help="Directory to write per-file reports (dir mode). Default: <input-dir>/reports")
     parser.add_argument("--model", default="gpt-4o-mini", help="Model name for the API")
-    parser.add_argument("--api-key", default=os.environ.get("THIRD_PARTY_API_KEY", ""),
-                        help="API key for the OpenAI-compatible endpoint (or set env THIRD_PARTY_API_KEY)")
+    parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""),
+                        help="API key for the OpenAI API (or set env OPENAI_API_KEY)")
     parser.add_argument("--concurrency", type=int, default=8, help="Max concurrent requests (threads)")
     parser.add_argument("--timeout", type=int, default=60, help="HTTP request timeout (seconds)")
     parser.add_argument("--max-retries", type=int, default=6, help="Retries per item on error")
@@ -345,7 +345,7 @@ def main():
     args = parser.parse_args()
 
     if not args.api_key:
-        raise SystemExit("Please provide --api-key or set env THIRD_PARTY_API_KEY.")
+        raise SystemExit("Please provide --api-key or set env OPENAI_API_KEY.")
 
     # Directory mode
     in_dir = os.path.abspath(args.input_dir)

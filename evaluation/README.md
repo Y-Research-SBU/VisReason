@@ -22,7 +22,7 @@ parsed prediction.
 
 | Script | Purpose |
 |---|---|
-| `gpt_judge.py` | LLM-judge similarity scoring of predictions vs. gold answers (OpenAI-compatible endpoint). Set `THIRD_PARTY_API_KEY` (and optionally `THIRD_PARTY_API_BASE`), or pass `--api-key`. |
+| `gpt_judge.py` | LLM-judge similarity scoring of predictions vs. gold answers (OpenAI API). Set `OPENAI_API_KEY` (and optionally `OPENAI_API_BASE`), or pass `--api-key`. |
 | `clear_json.py` | Normalize `predicted_answer` fields (strip tags, extract option letters) before judging. |
 | `calculate_average.py` | Aggregate the per-source graded scores into a micro-average. |
 

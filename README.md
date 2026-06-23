@@ -118,7 +118,7 @@ python evaluation/inference/inference_vstar.py --model_path ./models/VisReason-P
 python evaluation/inference/inference_bbox.py  --model_path ./models/VisReason-Pro-Qwen2.5-VL-7B
 
 # Score open-ended answers with the LLM judge, then aggregate
-export THIRD_PARTY_API_KEY=sk-...        # your OpenAI-compatible key
+export OPENAI_API_KEY=sk-...        # your OpenAI API key
 python evaluation/gpt_judge.py --input-dir ./results/visreason_val --output-dir ./results/graded
 python evaluation/calculate_average.py --input-dir ./results/graded
 ```
