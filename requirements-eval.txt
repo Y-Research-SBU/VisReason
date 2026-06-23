@@ -1,0 +1,21 @@
+# Evaluation environment (vLLM inference + LLM-judge scoring).
+# Use a DEDICATED conda env — these versions conflict with the training (LLaMA-Factory) env.
+#
+#   conda create -n visreason-eval python=3.10 -y && conda activate visreason-eval
+#   pip install -r requirements-eval.txt
+#
+# vllm pins compatible torch/transformers automatically; the versions below are the ones
+# we used. Install vllm first if you hit resolver conflicts.
+
+vllm==0.8.2
+torch==2.6.0
+torchvision==0.21.0
+transformers==4.55.4
+tokenizers==0.21.4
+qwen-vl-utils==0.0.11
+accelerate==1.11.0
+xformers==0.0.29.post2
+numpy==1.26.4
+pillow==11.3.0
+requests==2.32.5
+tqdm==4.67.1

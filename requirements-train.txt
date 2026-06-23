@@ -1,0 +1,26 @@
+# Training environment (Qwen2.5-VL-7B LoRA SFT with LLaMA-Factory).
+# Use a DEDICATED conda env — these versions conflict with the evaluation (vLLM) env.
+#
+#   conda create -n visreason-train python=3.10 -y && conda activate visreason-train
+#   # install a CUDA build of torch first (example: CUDA 12.8):
+#   pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
+#   pip install -r requirements-train.txt
+#   # then install LLaMA-Factory (provides the `llamafactory-cli` used by launch_sft.sh):
+#   git clone https://github.com/hiyouga/LLaMA-Factory && pip install -e LLaMA-Factory
+#   # flash-attn needs the torch above already installed:
+#   pip install flash-attn==2.5.8 --no-build-isolation
+
+transformers==4.49.0
+tokenizers==0.21.4
+peft==0.12.0
+accelerate==1.2.1
+trl==0.9.6
+deepspeed==0.16.9
+datasets==3.2.0
+bitsandbytes==0.47.0
+av==15.0.0
+numpy==1.26.4
+pillow
+pyyaml
+tqdm
+# torch==2.8.0 / torchvision==0.23.0 / flash-attn==2.5.8 — install via the commands above.

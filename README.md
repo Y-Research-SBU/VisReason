@@ -38,38 +38,51 @@ with vLLM, exactly like the base model. They produce a multi-round visual CoT: r
 ```
 VisReason/
 ├── data_processing/   # turn raw annotations into training shards
-├── training/          # LoRA SFT of Qwen2.5-VL-7B / InternVL2.5-8B (LLaMA-Factory, via Modal or locally)
+├── training/          # local LoRA SFT of Qwen2.5-VL-7B / InternVL2.5-8B (LLaMA-Factory / InternVL)
 └── evaluation/        # run the fine-tuned model on VisReason val + benchmarks, then LLM-judge scoring
 ```
 
-This repo covers the **downstream pipeline**: it takes the released VisReason annotations
-(`<split>/<source>/dataset.json`), precomputes zoom-in crops, converts them to the
-chat/tool-calling training format, shards them, fine-tunes the model, and evaluates it.
+All training and evaluation runs on **local GPUs**. This repo covers the **downstream
+pipeline**: it takes the released VisReason annotations (`<split>/<source>/dataset.json`),
+precomputes zoom-in crops, converts them to the chat/tool-calling training format, shards
+them, fine-tunes the model, and evaluates it.
 
 > **Note — the annotation *generation* pipeline is not included here.** The code that
 > *creates* the multi-round visual-CoT annotations (GPT-4.1 annotator + monocular depth +
-> segmentation) was run on separate infrastructure and is out of scope for this release.
-> This repo starts from the already-generated annotations.
+> segmentation) is out of scope for this release; this repo starts from the already-generated
+> annotations.
 
-## Setup
+## Environment
 
+Training and evaluation need **separate** conda environments — LLaMA-Factory and vLLM pin
+mutually incompatible `torch` / `transformers` versions, so they cannot share one env.
+
+**Training env** (Qwen2.5-VL LoRA SFT, `torch 2.8`, `transformers 4.49`):
 ```bash
-pip install -r requirements.txt
+conda create -n visreason-train python=3.10 -y && conda activate visreason-train
+pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements-train.txt
+git clone https://github.com/hiyouga/LLaMA-Factory && pip install -e LLaMA-Factory
+pip install flash-attn==2.5.8 --no-build-isolation
 ```
-- Python ≥ 3.10.
-- **Training** additionally needs [LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory)
-  (and [InternVL](https://github.com/OpenGVLab/InternVL) for the InternVL path), plus
-  [Modal](https://modal.com) if you use the `modal_*` entrypoints.
-- **Evaluation** needs `vllm` and the checkpoints above.
 
-> **Paths:** scripts use placeholder paths like `/path/to/visreason`, `/path/to/hf_cache`,
-> and (in the Modal scripts) `/mnt/visreason*` volume mounts. Replace these with your own
-> locations, or pass the corresponding CLI args / environment variables.
+**Evaluation env** (vLLM, `torch 2.6`, `transformers 4.55`):
+```bash
+conda create -n visreason-eval python=3.10 -y && conda activate visreason-eval
+pip install -r requirements-eval.txt
+```
+
+The data-processing scripts use only `pillow` / `numpy` / `tqdm` and run in either env.
+The InternVL2.5-8B baseline needs a **third** env (`transformers==4.37.2` + the InternVL
+repo) — see [`training/README.md`](training/README.md).
+
+> **Paths:** scripts use placeholder paths like `/path/to/visreason` and `/path/to/hf_cache`.
+> Replace them with your own locations, or pass the corresponding CLI args / env vars.
 
 ## 1. Data processing
 
-Turn the downloaded annotations into LLaMA-Factory training shards (set the in/out paths in
-each script or pass them as args — see [`data_processing/README.md`](data_processing/README.md)):
+Turn the downloaded annotations into LLaMA-Factory training shards (set in/out paths in each
+script or pass them as args — see [`data_processing/README.md`](data_processing/README.md)):
 
 ```bash
 python data_processing/crop_rounds.py          # precompute per-round zoom-in crops
@@ -77,15 +90,16 @@ python data_processing/convert_to_messages.py  # → ShareGPT messages + tool ca
 python data_processing/convert_gqa_pro.py      # → VisReason-Pro variant (depth-grounded GQA)
 python data_processing/merge_sources.py        # merge per-source json into one
 python data_processing/make_shards.py          # → shards/part-*.jsonl (LLaMA-Factory input)
-# optional: python data_processing/convert_to_internvl.py   # → InternVL SFT jsonl
+# optional: python data_processing/convert_to_internvl.py   # → InternVL SFT jsonl + meta.json
 ```
 Register the shard directory in `training/configs/dataset_info.json` (the `file_name` field).
 
-## 2. Training
+## 2. Training (local GPU)
 
-LoRA SFT of Qwen2.5-VL-7B with [LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory).
-Edit `model_name_or_path` / `output_dir` in the configs first. See
-[`training/README.md`](training/README.md) for the Modal entrypoints and InternVL path.
+LoRA SFT of Qwen2.5-VL-7B with [LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory) on
+your local GPUs (single- or multi-GPU via the NCCL env in `launch_sft.sh`). Edit
+`model_name_or_path` / `output_dir` / `CUDA_VISIBLE_DEVICES` first. See
+[`training/README.md`](training/README.md) for details and the InternVL path.
 
 ```bash
 # Stage 1 — VisReason (LoRA from the base model, 2 epochs)
@@ -98,6 +112,7 @@ bash training/launch_sft.sh training/configs/qwen2_5_vl_lora_sft_pro.yaml
 llamafactory-cli export training/configs/merge_lora.yaml
 ```
 `Y-Research-Group/VisReason-Qwen2.5-VL-7B` is the stage-1 merge; `…-Pro-…` is the stage-2 merge.
+The InternVL2.5-8B baseline is trained with `bash training/launch_internvl_sft.sh`.
 
 ## 3. Evaluation
 
