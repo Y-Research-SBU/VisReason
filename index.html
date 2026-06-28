@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VisReason: A Large-Scale Dataset for Visual Chain-of-Thought Reasoning</title>
+    <meta name="description" content="VisReason is a large-scale dataset and benchmark for multi-round, RoI-grounded visual Chain-of-Thought reasoning.">
+    <meta property="og:title" content="VisReason: A Large-Scale Dataset for Visual Chain-of-Thought Reasoning">
+    <meta property="og:description" content="489K visual-CoT examples and a 165K VisReason-Pro subset for global-to-local, spatially grounded multimodal reasoning.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="assets/images/visreason/teaser.png">
+    <link rel="stylesheet" href="assets/css/style.css?v=vr20260624b">
+  </head>
+  <body>
+    <main>
+      <header class="publication-header">
+        <p class="venue">ECCV 2026</p>
+        <h1>VisReason: A Large-Scale Dataset for Visual Chain-of-Thought Reasoning</h1>
+
+        <p class="authors">
+          <a href="https://lingxiao-li.github.io/">Lingxiao Li</a><sup>2</sup>
+          <a href="https://yfwang.me/">Yifan Wang</a><sup>1</sup>
+          <span>Xinyan Gao</span><sup>3</sup>
+          <a href="https://www.chentang.cc/">Chen Tang</a><sup>3</sup>
+          <a href="https://xyue.io/">Xiangyu Yue</a><sup>3</sup>
+          <a href="https://chenyuyou.me/">Chenyu You</a><sup>1</sup>
+        </p>
+
+        <p class="affiliations">
+          <sup>1</sup>Stony Brook University &nbsp;&nbsp; <sup>2</sup>Boston University &nbsp;&nbsp; <sup>3</sup>MMLab, CUHK
+        </p>
+
+        <nav class="links" aria-label="Project links">
+          <a class="button" href="https://arxiv.org/abs/2511.17731">arXiv</a>
+          <a class="button" href="assets/paper/visreason.pdf">PDF</a>
+          <a class="button" href="https://huggingface.co/datasets/Y-Research-Group/VisReason">Dataset</a>
+          <a class="button" href="https://github.com/Y-Research-SBU/VisReason">Code</a>
+        </nav>
+      </header>
+
+      <section class="teaser-section" aria-label="Teaser">
+        <figure class="wide-figure">
+          <img src="assets/images/visreason/teaser.png?v=vr1" alt="VisReason teaser showing multi-round visual reasoning across fine-grained, document, and spatial tasks.">
+          <figcaption>
+            VisReason trains MLLMs to reason globally, localize relevant regions, zoom in when needed,
+            and verify answers through spatially grounded visual Chain-of-Thought. The teaser highlights the central behavior
+            of the dataset: the model first reads the whole image, then narrows attention to answer-critical evidence instead
+            of relying on a single global representation.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="abstract" class="section narrow">
+        <h2>Abstract</h2>
+        <p>
+          Chain-of-Thought prompting has proven remarkably effective for eliciting complex reasoning in large language models.
+          Yet its potential in multimodal large language models remains largely untapped, hindered by the absence of large-scale datasets that capture the rich, spatially grounded reasoning intrinsic to visual understanding.
+          We introduce <strong>VisReason</strong>, a large-scale dataset designed to advance visual Chain-of-Thought reasoning.
+          VisReason comprises <strong>489K</strong> annotated examples spanning four diverse domains, each featuring multi-round, RoI-grounded rationales that guide MLLMs through interpretable visual reasoning steps.
+          We further curate <strong>VisReason-Pro</strong>, a <strong>165K</strong> subset produced with a stronger GPT annotator and enriched with detailed reasoning traces and depth-augmented spatial annotations.
+          Fine-tuning strong MLLM backbones on VisReason and VisReason-Pro improves step-by-step reasoning accuracy, RoI localization, interpretability, and fine-grained/spatial reasoning.
+        </p>
+      </section>
+
+      <section id="highlights" class="section">
+        <h2>Highlights</h2>
+        <div class="stats-grid" aria-label="VisReason key statistics">
+          <div class="stat-card">
+            <strong>489K</strong>
+            <span>visual-CoT training examples</span>
+          </div>
+          <div class="stat-card">
+            <strong>165K</strong>
+            <span>VisReason-Pro expert subset</span>
+          </div>
+          <div class="stat-card">
+            <strong>4</strong>
+            <span>domains: text/doc, fine-grained, VQA, spatial</span>
+          </div>
+          <div class="stat-card">
+            <strong>0.807</strong>
+            <span>best average score on the Visual-CoT suite</span>
+          </div>
+        </div>
+        <p>
+          VisReason focuses on process supervision rather than final-answer supervision alone.
+          Each example can include a scene sketch, a predicted region of interest, a rationale for the selected region, and a final answer.
+          This format teaches models to allocate visual attention adaptively instead of processing every image as a single uniform view.
+        </p>
+      </section>
+
+      <section id="dataset" class="section">
+        <h2>VisReason Dataset</h2>
+        <p>
+          Existing visual reasoning datasets are often limited in scale, domain breadth, or stepwise grounding.
+          VisReason addresses these gaps with a unified annotation format that supports global-to-local reasoning, RoI localization,
+          and depth-aware spatial supervision from monocular depth and segmentation cues.
+          The examples below show how this supervision is represented directly in the training data: each answer is paired with
+          the intermediate visual evidence that the model should inspect.
+        </p>
+
+        <figure class="wide-figure">
+          <img src="assets/images/visreason/data_demo.png?v=vr1" alt="Examples of VisReason annotations with multi-round visual Chain-of-Thought and region grounding.">
+          <figcaption>
+            Each image-question pair includes compact multi-round visual CoT: a scene sketch, optional zoom to a predicted RoI,
+            and a rationale that grounds the final answer in localized evidence. The figure illustrates multiple domains,
+            including fine-grained recognition, text/document understanding, and spatial relation reasoning, to show that the
+            same annotation format can supervise very different visual reasoning skills.
+          </figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <caption>Dataset coverage. VisReason aggregates diverse source datasets while adding process-level, spatially aware supervision.</caption>
+            <thead>
+              <tr>
+                <th>Domain</th>
+                <th>Source datasets</th>
+                <th>Train size</th>
+                <th>Val size</th>
+                <th>Annotation focus</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Text / Doc</td><td>TextVQA, TextCaps, DocVQA, DUDE, SROIE</td><td>111K</td><td>3,462</td><td>Text and document image reasoning</td></tr>
+              <tr><td>Fine-grained</td><td>Birds-200-2011</td><td>10K</td><td>491</td><td>Small visual evidence and category detail</td></tr>
+              <tr><td>General VQA</td><td>Flickr30k, Visual7W</td><td>156K</td><td>2,449</td><td>General visual question answering</td></tr>
+              <tr><td>Spatial reasoning</td><td>VSR, GQA-Pro, Open Images</td><td>211K</td><td>2,326</td><td>2D relations and ordinal-depth cues</td></tr>
+              <tr class="total"><td>Total</td><td>11 source datasets</td><td>489K</td><td>8,728</td><td>Multi-round RoI-grounded visual CoT</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure>
+          <img src="assets/images/visreason/dataset_stats.png?v=vr1" alt="Statistics of VisReason including CoT rounds, bounding box size, and response length.">
+          <figcaption>
+            VisReason provides rich multi-round supervision across diverse sources. Answer-critical RoIs are often small,
+            reinforcing the need for models to localize, zoom, and verify. The statistics summarize how many reasoning rounds
+            are needed, how large the selected regions tend to be, and how much textual supervision each round contributes.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="pipeline" class="section">
+        <h2>Data Generation Pipeline</h2>
+        <p>
+          VisReason starts from image-question-answer triples and expands them into process-level supervision.
+          VisReason-Pro further augments images with semantic segments and monocular depth to produce depth-aware spatial questions,
+          target boxes, compact visual CoT traces, and verified final annotations.
+          This pipeline is designed to keep the annotations compact while still making the reasoning path auditable: generated
+          RoIs and answers are checked and corrected before being released as supervision.
+        </p>
+
+        <figure>
+          <img src="assets/images/visreason/pipeline.png?v=vr1" alt="Pipeline for VisReason and VisReason-Pro generation and supervision.">
+          <figcaption>
+            The pipeline derives semantic segments and ordinal-depth cues, generates spatial QA pairs, then iteratively emits and verifies
+            scene sketches, RoIs, rationales, and answers. VisReason-Pro uses these additional spatial priors to emphasize
+            relations such as left/right, above/below, in front of, and behind, without treating monocular depth as metric 3D ground truth.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="method" class="section">
+        <h2>Training MLLMs to Zoom and Verify</h2>
+        <p>
+          Given an image and a query, the trained model produces a sequence of reasoning actions.
+          At each step, it emits a textual rationale and, when useful, a bounding box for the next region of interest.
+          The crop from that box is fed back into the context, creating a global-to-local reasoning loop.
+          We fine-tune Qwen2.5-VL-7B with supervised learning and LoRA, and additionally test transfer to InternVL-2.5-8B.
+        </p>
+
+        <figure class="medium-figure">
+          <img src="assets/images/visreason/mllm.png?v=vr1" alt="Overview of the VisReason iterative MLLM reasoning paradigm.">
+          <figcaption>
+            The VisReason paradigm lets an MLLM generate rationales and RoIs, crop the original image, append new visual features,
+            and continue reasoning until the final answer is supported by localized evidence. This turns a static image input into
+            an adaptive inference process where later steps can focus on details that were too small or ambiguous in the full view.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="results" class="section">
+        <h2>Evaluation Results</h2>
+        <p>
+          VisReason-Pro-7B achieves the strongest average score among the compared open-source MLLMs on the Visual-CoT benchmark.
+          Gains are most pronounced for fine-grained recognition and spatial relation reasoning, the settings most aligned with
+          RoI-grounded global-to-local supervision.
+          Qwen2.5-VL-7B remains the strongest model on Text/Doc tasks, while VisReason-Pro improves the overall balance by
+          specializing the model for localized visual evidence, relation reasoning, and stepwise grounded explanations.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <caption>Comparison on the Visual-CoT benchmark. Scores are averaged by task group; higher is better.</caption>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Text / Doc</th>
+                <th>Fine-grained</th>
+                <th>General VQA</th>
+                <th>Spatial relation</th>
+                <th>Average</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>MiniGPTv2</td><td>0.200</td><td>0.678</td><td>0.599</td><td>0.632</td><td>0.466</td></tr>
+              <tr><td>VisCoT-7B</td><td>0.556</td><td>0.559</td><td>0.613</td><td>0.689</td><td>0.580</td></tr>
+              <tr><td>LLaVA-NeXT-8B</td><td>0.720</td><td>0.715</td><td>0.729</td><td>0.647</td><td>0.705</td></tr>
+              <tr><td>InternVL-2.5-8B</td><td>0.841</td><td>0.747</td><td>0.697</td><td>0.643</td><td>0.738</td></tr>
+              <tr><td>Qwen2.5-VL-7B</td><td><strong>0.918</strong></td><td>0.681</td><td>0.731</td><td>0.618</td><td>0.770</td></tr>
+              <tr><td><strong>VisReason-7B</strong></td><td>0.879</td><td>0.792</td><td>0.731</td><td>0.690</td><td>0.791</td></tr>
+              <tr class="result-best"><td><strong>VisReason-Pro-7B</strong></td><td>0.890</td><td><strong>0.831</strong></td><td><strong>0.738</strong></td><td><strong>0.710</strong></td><td><strong>0.807</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          The improvements are not only answer-level. On the VisReason-Pro held-out suite, the model also improves RoI grounding
+          and better aligns its predicted regions with ordinal-depth cues. This is important because visual CoT is useful only when
+          the intermediate steps point to evidence that actually supports the answer.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <caption>Grounding and spatial reasoning diagnostics on the VisReason-Pro held-out suite.</caption>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>IoU@0.5</th>
+                <th>IoU@0.75</th>
+                <th>Grounded ratio</th>
+                <th>BBox IoU</th>
+                <th>Depth error</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>MiniGPTv2</td><td>0.14</td><td>0.06</td><td>-</td><td>-</td><td>-</td></tr>
+              <tr><td>LLaVA-NeXT</td><td>0.29</td><td>0.19</td><td>0.039</td><td>0.207</td><td>0.394</td></tr>
+              <tr><td>InternVL-2.5</td><td>0.08</td><td>0.03</td><td>0.011</td><td>0.214</td><td>0.290</td></tr>
+              <tr><td>Qwen2.5-VL</td><td>-</td><td>-</td><td>0.035</td><td>0.115</td><td>0.294</td></tr>
+              <tr class="result-best"><td><strong>VisReason-Pro</strong></td><td><strong>0.34</strong></td><td><strong>0.23</strong></td><td><strong>0.276</strong></td><td><strong>0.278</strong></td><td><strong>0.266</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <caption>Ablation study. Baseline denotes VisReason, Pro denotes VisReason-Pro, and AZ denotes adaptive zoom-in.</caption>
+            <thead>
+              <tr>
+                <th>Baseline</th>
+                <th>Pro</th>
+                <th>AZ</th>
+                <th>Text / Doc</th>
+                <th>General VQA</th>
+                <th>Relation</th>
+                <th>Fine-grained</th>
+                <th>Average</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td></td><td></td><td></td><td><strong>0.920</strong></td><td>0.739</td><td>0.598</td><td>0.681</td><td>0.770</td></tr>
+              <tr><td>yes</td><td></td><td></td><td>0.864</td><td>0.744</td><td>0.678</td><td>0.798</td><td>0.779</td></tr>
+              <tr><td>yes</td><td></td><td>yes</td><td>0.882</td><td>0.738</td><td>0.705</td><td>0.792</td><td>0.791</td></tr>
+              <tr><td>yes</td><td>yes</td><td></td><td>0.856</td><td><strong>0.750</strong></td><td>0.693</td><td>0.809</td><td>0.781</td></tr>
+              <tr class="total"><td>yes</td><td>yes</td><td>yes</td><td>0.908</td><td>0.745</td><td><strong>0.729</strong></td><td><strong>0.831</strong></td><td><strong>0.807</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          The ablation shows that the full recipe matters: the base VisReason data improves fine-grained and relation-heavy tasks,
+          VisReason-Pro adds higher-fidelity spatial rationales, and adaptive zoom-in gives the strongest final average. A blinded
+          user study further suggests that the gains are visible to humans as more faithful, clearer reasoning traces.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <caption>Human evaluation on answer accuracy, grounded faithfulness, and stepwise clarity/sufficiency. Scores are on a 1-5 scale.</caption>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Answer accuracy</th>
+                <th>Grounded faithfulness</th>
+                <th>Stepwise clarity</th>
+                <th>Mean</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>MiniGPTv2</td><td>2.37</td><td>1.94</td><td>1.88</td><td>2.06</td></tr>
+              <tr><td>VisCoT-7B</td><td>2.83</td><td>2.58</td><td>2.34</td><td>2.58</td></tr>
+              <tr><td>LLaVA-NeXT-8B</td><td>3.52</td><td>2.93</td><td>3.08</td><td>3.18</td></tr>
+              <tr><td>InternVL-2.5-8B</td><td>3.87</td><td>3.32</td><td>3.24</td><td>3.48</td></tr>
+              <tr><td><strong>VisReason-7B</strong></td><td>4.07</td><td>4.18</td><td>4.12</td><td>4.12</td></tr>
+              <tr class="result-best"><td><strong>VisReason-Pro-7B</strong></td><td><strong>4.19</strong></td><td><strong>4.46</strong></td><td><strong>4.37</strong></td><td><strong>4.34</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure>
+          <img src="assets/images/visreason/eval_results.png?v=vr1" alt="Qualitative visualization of VisReason inference modes and predicted bounding boxes.">
+          <figcaption>
+            Qualitative examples show how multi-round visual CoT progressively localizes critical regions and integrates evidence
+            from original and zoomed-in views. The visualization compares inference modes and highlights predicted boxes across
+            rounds, making it easier to see when the model attends to the correct evidence and when grounding errors affect the answer.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="conclusion" class="section narrow">
+        <h2>Conclusion</h2>
+        <p>
+          VisReason provides large-scale, RoI-grounded process supervision for visual Chain-of-Thought reasoning.
+          By combining broad domain coverage with compact multi-round rationales and depth-augmented spatial cues, it teaches MLLMs
+          to reason through a more human-like global-to-local workflow. Experiments show that this supervision improves fine-grained
+          recognition, spatial relation reasoning, RoI localization, and the perceived faithfulness of reasoning traces.
+          We hope VisReason serves as a foundation for future work on interpretable, verifiable, and spatially grounded multimodal intelligence.
+        </p>
+      </section>
+
+      <section id="citation" class="section narrow">
+        <div class="bib-header">
+          <h2>BibTeX</h2>
+          <button class="copy-button" type="button" data-copy-target="bibtex">Copy</button>
+        </div>
+        <pre id="bibtex"><code>@inproceedings{li2026visreason,
+  title = {VisReason: A Large-Scale Dataset for Visual Chain-of-Thought Reasoning},
+  author = {Li, Lingxiao and Wang, Yifan and Gao, Xinyan and Tang, Chen and Yue, Xiangyu and You, Chenyu},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  year = {2026}
+}</code></pre>
+      </section>
+    </main>
+
+    <footer>
+      <p>VisReason is accepted to ECCV 2026. Dataset, code, and paper links are provided above.</p>
+    </footer>
+
+    <script src="assets/js/main.js"></script>
+  </body>
+</html>
